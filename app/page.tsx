@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Users, PlusCircle, Clock, Link as LinkIcon, Sparkles, AlertTriangle, CheckCircle2, FileText, LogOut, ArrowRight } from 'lucide-react';
+import { Users, PlusCircle, Clock, Link as LinkIcon, Sparkles, AlertTriangle, CheckCircle2, FileText, LogOut, ArrowRight, Trash2 } from 'lucide-react';
 
 export default function Home() {
   const [team, setTeam] = useState<any>(null);
@@ -199,23 +199,38 @@ export default function Home() {
               <h2 className="text-sm font-semibold text-slate-800 mb-2">작업 중인 팀 바로 입장하기</h2>
               <div className="space-y-2 max-h-44 overflow-y-auto">
                 {existingTeams.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => {
-                      if (!memberName.trim()) return alert("먼저 위 [내 이름] 칸에 이름을 입력해주세요.");
-                      setTeam(t);
-                      localStorage.setItem("teamcheck_team", JSON.stringify(t));
-                      localStorage.setItem("teamcheck_member", memberName.trim());
-                    }}
-                    className="w-full flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 transition text-left"
-                  >
-                    <div>
-                      <span className="text-xs text-indigo-600 font-medium">{t.course_name || "팀플"}</span>
-                      <p className="font-semibold text-sm text-slate-900">{t.name}</p>
-                    </div>
-                    <ArrowRight className="w-4 h-4 text-slate-400" />
-                  </button>
+                  <div key={t.id} className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!memberName.trim()) return alert("먼저 위 [내 이름] 칸에 이름을 입력해주세요.");
+                        setTeam(t);
+                        localStorage.setItem("teamcheck_team", JSON.stringify(t));
+                        localStorage.setItem("teamcheck_member", memberName.trim());
+                      }}
+                      className="flex-1 flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 transition text-left"
+                    >
+                      <div>
+                        <span className="text-xs text-indigo-600 font-medium">{t.course_name || "팀플"}</span>
+                        <p className="font-semibold text-sm text-slate-900">{t.name}</p>
+                      </div>
+                      <ArrowRight className="w-4 h-4 text-slate-400" />
+                    </button>
+                    <button
+                      type="button"
+                      title="팀 삭제"
+                      onClick={async () => {
+                        if (!confirm(`[${t.name}] 팀과 모든 작업 기록을 삭제할까요?`)) return;
+                        await supabase.from("task_logs").delete().eq("team_id", t.id);
+                        const { error } = await supabase.from("teams").delete().eq("id", t.id);
+                        if (error) return alert("삭제 실패: " + error.message);
+                        setExistingTeams((prev) => prev.filter((item) => item.id !== t.id));
+                      }}
+                      className="p-3 rounded-xl border border-slate-200 text-slate-400 hover:text-red-600 hover:border-red-300 hover:bg-red-50 transition"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 ))}
               </div>
             </div>
