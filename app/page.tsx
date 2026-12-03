@@ -2,12 +2,13 @@
 
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Users, PlusCircle, Clock, Link as LinkIcon, Sparkles, AlertTriangle, CheckCircle2, FileText, LogOut } from 'lucide-react';
+import { Users, PlusCircle, Clock, Link as LinkIcon, Sparkles, AlertTriangle, CheckCircle2, FileText, LogOut, ArrowRight } from 'lucide-react';
 
 export default function Home() {
   const [team, setTeam] = useState<any>(null);
   const [memberName, setMemberName] = useState('');
   const [isLoaded, setIsLoaded] = useState(false);
+  const [existingTeams, setExistingTeams] = useState<any[]>([]);
   
   const [teamNameInput, setTeamNameInput] = useState('');
   const [courseNameInput, setCourseNameInput] = useState('');
@@ -31,6 +32,7 @@ export default function Home() {
       setTeam(JSON.parse(savedTeam));
       setMemberName(savedName);
     }
+    supabase.from("teams").select("*").order("created_at", { ascending: false }).limit(10).then(({ data }) => { if (data) setExistingTeams(data); });
     setIsLoaded(true);
   }, []);
 
@@ -72,6 +74,7 @@ export default function Home() {
     localStorage.removeItem('teamcheck_member');
     setTeam(null);
     setTasks([]);
+    supabase.from("teams").select("*").order("created_at", { ascending: false }).limit(10).then(({ data }) => { if (data) setExistingTeams(data); });
     setAiReport(null);
   };
 
@@ -190,6 +193,33 @@ export default function Home() {
               className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-slate-900"
             />
           </div>
+
+          {existingTeams.length > 0 && (
+            <div className="border-t pt-4">
+              <h2 className="text-sm font-semibold text-slate-800 mb-2">작업 중인 팀 바로 입장하기</h2>
+              <div className="space-y-2 max-h-44 overflow-y-auto">
+                {existingTeams.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      if (!memberName.trim()) return alert("먼저 위 [내 이름] 칸에 이름을 입력해주세요.");
+                      setTeam(t);
+                      localStorage.setItem("teamcheck_team", JSON.stringify(t));
+                      localStorage.setItem("teamcheck_member", memberName.trim());
+                    }}
+                    className="w-full flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 transition text-left"
+                  >
+                    <div>
+                      <span className="text-xs text-indigo-600 font-medium">{t.course_name || "팀플"}</span>
+                      <p className="font-semibold text-sm text-slate-900">{t.name}</p>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-slate-400" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="border-t pt-4">
             <h2 className="text-sm font-semibold text-slate-800 mb-3">새 팀 프로젝트 개설하기</h2>
